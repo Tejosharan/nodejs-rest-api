@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>REST API — Node.js Backend</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0a0f0a;--surface:#0f160f;--card:#141e14;--border:#1e2e1e;--accent:#22c55e;--accent2:#3b82f6;--accent3:#f59e0b;--danger:#ef4444;--text:#e8ffe8;--muted:#608060;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;}
+.logo{font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:.5rem;}
+.api-status{display:flex;align-items:center;gap:.4rem;font-size:.75rem;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:var(--accent);padding:.3rem .8rem;border-radius:50px;}
+.status-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+.layout{display:flex;flex:1;height:calc(100vh - 57px);}
+.sidebar{width:260px;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;}
+.sidebar-section{padding:.75rem 1rem .25rem;font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.endpoint-item{padding:.7rem 1rem;cursor:pointer;display:flex;align-items:center;gap:.75rem;transition:.15s;border-left:2px solid transparent;}
+.endpoint-item:hover{background:rgba(34,197,94,.05);}
+.endpoint-item.active{background:rgba(34,197,94,.08);border-left-color:var(--accent);}
+.method-badge{font-size:.65rem;font-weight:700;padding:.2rem .45rem;border-radius:4px;min-width:42px;text-align:center;font-family:'JetBrains Mono',monospace;}
+.GET{background:rgba(34,197,94,.15);color:var(--accent);}
+.POST{background:rgba(59,130,246,.15);color:var(--accent2);}
+.PUT{background:rgba(245,158,11,.15);color:var(--accent3);}
+.DELETE{background:rgba(239,68,68,.15);color:var(--danger);}
+.endpoint-path{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--muted);}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.request-panel{padding:1.5rem 2rem;border-bottom:1px solid var(--border);}
+.url-row{display:flex;gap:.75rem;align-items:center;margin-bottom:1.25rem;}
+.method-select{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.65rem .9rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.85rem;outline:none;cursor:pointer;}
+.url-input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.85rem;outline:none;transition:.2s;}
+.url-input:focus{border-color:var(--accent);}
+.send-btn{background:var(--accent);color:#000;border:none;padding:.65rem 1.5rem;border-radius:8px;font-size:.88rem;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:.2s;}
+.send-btn:hover{opacity:.85;}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);}
+.tab{padding:.6rem 1.2rem;font-size:.8rem;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:.2s;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-content{display:none;padding:1rem 0;}.tab-content.active{display:block;}
+.body-editor{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.9rem 1rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.82rem;resize:vertical;min-height:100px;outline:none;line-height:1.6;}
+.body-editor:focus{border-color:var(--accent2);}
+.params-table{width:100%;border-collapse:collapse;}
+.params-table th{text-align:left;font-size:.72rem;font-weight:600;color:var(--muted);padding:.4rem .6rem;border-bottom:1px solid var(--border);}
+.params-table td{padding:.5rem .6rem;border-bottom:1px solid rgba(30,46,30,.5);}
+.params-table input{background:transparent;border:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.78rem;outline:none;width:100%;}
+
+.response-panel{flex:1;overflow:auto;padding:1.5rem 2rem;}
+.response-header{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;}
+.status-chip{font-size:.78rem;font-weight:700;padding:.3rem .75rem;border-radius:6px;font-family:'JetBrains Mono',monospace;}
+.status-200{background:rgba(34,197,94,.15);color:var(--accent);}
+.status-201{background:rgba(59,130,246,.15);color:var(--accent2);}
+.status-400{background:rgba(245,158,11,.15);color:var(--accent3);}
+.status-404{background:rgba(239,68,68,.15);color:var(--danger);}
+.response-time{font-size:.75rem;color:var(--muted);}
+.response-size{font-size:.75rem;color:var(--muted);}
+pre.response-body{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem;font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:1.7;overflow:auto;white-space:pre-wrap;color:var(--text);}
+.key{color:#86efac;}.string{color:#fde68a;}.number{color:#93c5fd;}.bool{color:#f9a8d4;}.null{color:var(--muted);}
+.empty-state{text-align:center;padding:4rem;color:var(--muted);}
+.empty-state .icon{font-size:3rem;margin-bottom:1rem;opacity:.4;}
+.copy-res-btn{margin-left:auto;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:var(--accent);border-radius:6px;padding:.3rem .75rem;font-size:.72rem;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">⚙️ <span style="color:var(--accent)">Node.js</span> REST API</div>
+  <div class="api-status"><div class="status-dot"></div>API Simulator Running</div>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">Users</div>
+    <div class="endpoint-item active" onclick="loadEndpoint('GET','/api/users','users-list')"><span class="method-badge GET">GET</span><span class="endpoint-path">/api/users</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('GET','/api/users/:id','users-single')"><span class="method-badge GET">GET</span><span class="endpoint-path">/api/users/:id</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('POST','/api/users','users-create')"><span class="method-badge POST">POST</span><span class="endpoint-path">/api/users</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('PUT','/api/users/:id','users-update')"><span class="method-badge PUT">PUT</span><span class="endpoint-path">/api/users/:id</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('DELETE','/api/users/:id','users-delete')"><span class="method-badge DELETE">DEL</span><span class="endpoint-path">/api/users/:id</span></div>
+    <div class="sidebar-section">Posts</div>
+    <div class="endpoint-item" onclick="loadEndpoint('GET','/api/posts','posts-list')"><span class="method-badge GET">GET</span><span class="endpoint-path">/api/posts</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('GET','/api/posts/:id','posts-single')"><span class="method-badge GET">GET</span><span class="endpoint-path">/api/posts/:id</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('POST','/api/posts','posts-create')"><span class="method-badge POST">POST</span><span class="endpoint-path">/api/posts</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('DELETE','/api/posts/:id','posts-delete')"><span class="method-badge DELETE">DEL</span><span class="endpoint-path">/api/posts/:id</span></div>
+    <div class="sidebar-section">Auth</div>
+    <div class="endpoint-item" onclick="loadEndpoint('POST','/api/auth/register','auth-register')"><span class="method-badge POST">POST</span><span class="endpoint-path">/api/auth/register</span></div>
+    <div class="endpoint-item" onclick="loadEndpoint('POST','/api/auth/login','auth-login')"><span class="method-badge POST">POST</span><span class="endpoint-path">/api/auth/login</span></div>
+  </div>
+
+  <div class="main">
+    <div class="request-panel">
+      <div class="url-row">
+        <select class="method-select" id="methodSelect">
+          <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+        </select>
+        <input class="url-input" id="urlInput" value="https://api.tejosharan.dev/api/users" readonly/>
+        <button class="send-btn" onclick="sendRequest()">Send →</button>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('params',this)">Params</div>
+        <div class="tab" onclick="switchTab('headers',this)">Headers</div>
+        <div class="tab" onclick="switchTab('body',this)">Body</div>
+      </div>
+      <div class="tab-content active" id="params-tab">
+        <table class="params-table">
+          <thead><tr><th>Key</th><th>Value</th><th>Description</th></tr></thead>
+          <tbody id="paramsBody"><tr><td><input placeholder="param key"/></td><td><input placeholder="value"/></td><td><input placeholder="description"/></td></tr></tbody>
+        </table>
+      </div>
+      <div class="tab-content" id="headers-tab">
+        <table class="params-table">
+          <thead><tr><th>Key</th><th>Value</th></tr></thead>
+          <tbody><tr><td><input value="Content-Type"/></td><td><input value="application/json"/></td></tr><tr><td><input value="Authorization"/></td><td><input placeholder="Bearer token..."/></td></tr></tbody>
+        </table>
+      </div>
+      <div class="tab-content" id="body-tab">
+        <textarea class="body-editor" id="bodyEditor" placeholder="Request body (JSON)..."></textarea>
+      </div>
+    </div>
+
+    <div class="response-panel" id="responsePanel">
+      <div class="empty-state">
+        <div class="icon">⚡</div>
+        <div>Select an endpoint and click <strong>Send</strong> to see the response</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const RESPONSES={
+  'users-list':{status:200,body:{success:true,count:3,data:[{_id:'64abc123',name:'Tejo Sharan',email:'tejo@example.com',role:'admin',createdAt:'2025-01-15T10:30:00Z'},{_id:'64abc456',name:'Priya Kumar',email:'priya@example.com',role:'user',createdAt:'2025-02-10T08:15:00Z'},{_id:'64abc789',name:'Arjun Mehta',email:'arjun@example.com',role:'user',createdAt:'2025-03-05T14:45:00Z'}]}},
+  'users-single':{status:200,body:{success:true,data:{_id:'64abc123',name:'Tejo Sharan',email:'tejo@example.com',role:'admin',profile:{bio:'Full Stack Developer & AI Enthusiast',location:'Chennai, India'},createdAt:'2025-01-15T10:30:00Z'}}},
+  'users-create':{status:201,body:{success:true,message:'User created successfully',data:{_id:'64abcnew',name:'New User',email:'new@example.com',role:'user',createdAt:'2025-04-09T12:00:00Z'}}},
+  'users-update':{status:200,body:{success:true,message:'User updated successfully',data:{_id:'64abc123',name:'Tejo Sharan Updated',email:'tejo@example.com',role:'admin',updatedAt:'2025-04-09T12:30:00Z'}}},
+  'users-delete':{status:200,body:{success:true,message:'User deleted successfully',deletedId:'64abc123'}},
+  'posts-list':{status:200,body:{success:true,count:2,data:[{_id:'post001',title:'Getting Started with MERN Stack',author:{_id:'64abc123',name:'Tejo Sharan'},category:'Web Dev',likes:42,createdAt:'2025-03-01T09:00:00Z'},{_id:'post002',title:'Understanding RAG in AI',author:{_id:'64abc123',name:'Tejo Sharan'},category:'AI & ML',likes:87,createdAt:'2025-03-15T11:00:00Z'}]}},
+  'posts-single':{status:200,body:{success:true,data:{_id:'post001',title:'Getting Started with MERN Stack',content:'A comprehensive guide to building full-stack applications with MongoDB, Express, React, and Node.js...',author:{_id:'64abc123',name:'Tejo Sharan'},category:'Web Dev',tags:['nodejs','react','mongodb'],likes:42,views:1204,createdAt:'2025-03-01T09:00:00Z'}}},
+  'posts-create':{status:201,body:{success:true,message:'Post created successfully',data:{_id:'postnew',title:'My New Post',content:'Post content here...',author:'64abc123',likes:0,createdAt:'2025-04-09T12:00:00Z'}}},
+  'posts-delete':{status:200,body:{success:true,message:'Post deleted successfully'}},
+  'auth-register':{status:201,body:{success:true,message:'Registration successful',token:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2NGFiYzEyMyIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNjgwMDAwMDAwfQ.signature',user:{_id:'64abcnew',name:'New User',email:'newuser@example.com',role:'user'}}},
+  'auth-login':{status:200,body:{success:true,message:'Login successful',token:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2NGFiYzEyMyIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTY4MDAwMDAwMH0.signature',user:{_id:'64abc123',name:'Tejo Sharan',email:'tejo@example.com',role:'admin'}}},
+};
+
+const BODIES={
+  'users-create':'{\n  "name": "New User",\n  "email": "new@example.com",\n  "password": "securepass123",\n  "role": "user"\n}',
+  'users-update':'{\n  "name": "Updated Name",\n  "email": "updated@example.com"\n}',
+  'posts-create':'{\n  "title": "My New Post",\n  "content": "Post content here...",\n  "category": "Web Dev",\n  "tags": ["nodejs", "tutorial"]\n}',
+  'auth-register':'{\n  "name": "New User",\n  "email": "newuser@example.com",\n  "password": "securepass123"\n}',
+  'auth-login':'{\n  "email": "tejo@example.com",\n  "password": "password123"\n}',
+};
+
+const URLS={
+  'users-list':'/api/users','users-single':'/api/users/64abc123','users-create':'/api/users',
+  'users-update':'/api/users/64abc123','users-delete':'/api/users/64abc123',
+  'posts-list':'/api/posts','posts-single':'/api/posts/post001','posts-create':'/api/posts','posts-delete':'/api/posts/post001',
+  'auth-register':'/api/auth/register','auth-login':'/api/auth/login',
+};
+const METHODS={'users-list':'GET','users-single':'GET','users-create':'POST','users-update':'PUT','users-delete':'DELETE','posts-list':'GET','posts-single':'GET','posts-create':'POST','posts-delete':'DELETE','auth-register':'POST','auth-login':'POST'};
+
+let currentEndpoint='users-list';
+
+function loadEndpoint(method,path,key){
+  currentEndpoint=key;
+  document.querySelectorAll('.endpoint-item').forEach(e=>e.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('methodSelect').value=method;
+  document.getElementById('urlInput').value='https://api.tejosharan.dev'+path;
+  document.getElementById('bodyEditor').value=BODIES[key]||'';
+  document.getElementById('responsePanel').innerHTML='<div class="empty-state"><div class="icon">⚡</div><div>Click <strong>Send</strong> to test this endpoint</div></div>';
+}
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(name+'-tab').classList.add('active');
+}
+
+function syntaxHighlight(json){
+  return JSON.stringify(json,null,2).replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,m=>{
+    let cls='number';
+    if(/^"/.test(m)){if(/:$/.test(m))cls='key';else cls='string';}
+    else if(/true|false/.test(m))cls='bool';
+    else if(/null/.test(m))cls='null';
+    return`<span class="${cls}">${m}</span>`;
+  });
+}
+
+function sendRequest(){
+  const res=RESPONSES[currentEndpoint];
+  const delay=300+Math.random()*500;
+  document.getElementById('responsePanel').innerHTML='<div class="empty-state"><div style="font-size:2rem;margin-bottom:.5rem;">⏳</div><div>Sending request...</div></div>';
+  setTimeout(()=>{
+    const statusClass=res.status>=200&&res.status<300?res.status===201?'status-201':'status-200':res.status===404?'status-404':'status-400';
+    const size=(JSON.stringify(res.body).length/1024).toFixed(2);
+    document.getElementById('responsePanel').innerHTML=`
+      <div class="response-header">
+        <span class="status-chip ${statusClass}">${res.status} ${res.status===200?'OK':res.status===201?'Created':'Error'}</span>
+        <span class="response-time">⚡ ${Math.round(delay)}ms</span>
+        <span class="response-size">📦 ${size} KB</span>
+        <button class="copy-res-btn" onclick="copyResponse()">Copy</button>
+      </div>
+      <pre class="response-body" id="responseBody">${syntaxHighlight(res.body)}</pre>`;
+  },delay);
+}
+
+function copyResponse(){
+  const text=document.getElementById('responseBody').innerText;
+  navigator.clipboard.writeText(text);
+  event.target.textContent='Copied!';
+  setTimeout(()=>event.target.textContent='Copy',2000);
+}
+</script>
+</body>
+</html>
